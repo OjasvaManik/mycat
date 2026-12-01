@@ -1,23 +1,23 @@
 use std::env;
 use std::fs::File;
-use std::io::{self, Read};
+use std::io::{self, Read, Write};
 
 fn main() -> io::Result<()> {
-    let args: Vec<String> = env::args().collect();
-    let file_location: String;
+    let file_location = env::args_os()
+        .nth(1)
+        .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "Usage: mycat <file>"))?;
 
-    if let Some(first) = args.get(1) {
-        file_location = first.to_string();
-    } else {
-        eprintln!("File or Directory not found.");
-        std::process::exit(1);
+    let mut file = File::open(file_location)?;
+    let mut stdout = io::stdout().lock();
+
+    let mut buffer: [u8; 1024] = [0u8; 1024];
+    loop {
+        let bytes_read = file.read(&mut buffer)?;
+        if bytes_read == 0 {
+            break;
+        }
+        stdout.write_all(&buffer[..bytes_read])?;
     }
 
-    let mut file = File::open(file_location.trim())?;
-    let mut contents = String::new();
-
-    file.read_to_string(&mut contents)?;
-
-    println!("{contents}");
     Ok(())
 }
